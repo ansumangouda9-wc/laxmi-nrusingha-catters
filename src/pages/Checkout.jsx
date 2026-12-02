@@ -40,11 +40,13 @@ function Checkout() {
     phone: "",
     eventDate: "",
     eventTime: "",
+    eventType: "Wedding",
     guests: "",
     address: "",
     advanceAmount: "",
     perPlatePrice: "",
     totalAmount: "",
+  
   });
 
   const [showPreview, setShowPreview] = useState(false);

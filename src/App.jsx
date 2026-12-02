@@ -45,43 +45,53 @@ function OwnerMenu() {
     }
   }, [location.state]);
 
-  async function loadMenu() {
-    setLoading(true);
-    setError("");
+async function loadMenu() {
+  setLoading(true);
+  setError("");
 
-    try {
-      const [categoryResult, dishResult] = await Promise.all([
-        supabase
-          .from("categories")
-          .select("*")
-          .order("sort_order", { ascending: true }),
+  try {
+    const [categoryResult, dishResult] = await Promise.all([
+      supabase
+        .from("categories")
+        .select("*")
+        .order("sort_order", { ascending: true }),
 
-        supabase
-          .from("menu_items")
-          .select("*")
-          .order("sort_order", { ascending: true }),
-      ]);
+      supabase
+        .from("menu_items")
+        .select("*")
+        .order("sort_order", { ascending: true }),
+    ]);
 
-      if (categoryResult.error) throw categoryResult.error;
-      if (dishResult.error) throw dishResult.error;
+    if (categoryResult.error) throw categoryResult.error;
+    if (dishResult.error) throw dishResult.error;
 
-      const formattedMenu = (categoryResult.data || []).map((category) => ({
-        id: category.id,
-        name: category.name,
-        is_active: category.is_active,
-        items: (dishResult.data || []).filter(
-          (dish) => dish.category_id === category.id
-        ),
-      }));
+    // Only show active categories to customers.
+    const activeCategories = (categoryResult.data || []).filter(
+      (category) => category.is_active !== false
+    );
 
-      setMenu(formattedMenu);
-    } catch (err) {
-      console.error("Menu loading error:", err);
-      setError(err.message || "Unable to load menu.");
-    } finally {
-      setLoading(false);
-    }
+    // Only show available dishes belonging to active categories.
+    const formattedMenu = activeCategories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      is_active: category.is_active,
+      items: (dishResult.data || []).filter(
+        (dish) =>
+          dish.category_id === category.id &&
+          dish.is_available !== false
+      ),
+    }));
+
+    // Hide categories that have no visible dishes.
+    setMenu(formattedMenu.filter((category) => category.items.length > 0));
+  } catch (err) {
+    console.error("Menu loading error:", err);
+    setError(err.message || "Unable to load menu.");
+  } finally {
+    setLoading(false);
   }
+}
+
 
   useEffect(() => {
     loadMenu();
